@@ -21,3 +21,7 @@ data/generated/*.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Model checkpoints
+*.pt
+*.pth

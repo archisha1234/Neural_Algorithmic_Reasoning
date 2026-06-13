@@ -1,6 +1,6 @@
 class TraceTokenizer:
 
-    def __init__(self, max_nodes=100):
+    def __init__(self, max_nodes=500):
 
         self.token_to_id = {
             "<PAD>": 0,

@@ -1,14 +1,10 @@
 import torch
 import torch.nn as nn
 
-from src.models.graph_encoder import (
-    GraphEncoder
-)
+from src.models.graph_encoder import GraphEncoder
 
 
-class GraphConditionedTransformer(
-    nn.Module
-):
+class GraphConditionedTransformer(nn.Module):
 
     def __init__(
         self,
@@ -20,39 +16,29 @@ class GraphConditionedTransformer(
     ):
         super().__init__()
 
-        self.graph_encoder = (
-            GraphEncoder(
-                hidden_dim=d_model
-            )
+        self.graph_encoder = GraphEncoder(
+            hidden_dim=d_model
         )
 
-        self.token_embedding = (
-            nn.Embedding(
-                vocab_size,
-                d_model
-            )
+        self.token_embedding = nn.Embedding(
+            vocab_size,
+            d_model
         )
 
-        self.position_embedding = (
-            nn.Embedding(
-                max_len,
-                d_model
-            )
+        self.position_embedding = nn.Embedding(
+            max_len,
+            d_model
         )
 
-        encoder_layer = (
-            nn.TransformerEncoderLayer(
-                d_model=d_model,
-                nhead=nhead,
-                batch_first=True
-            )
+        encoder_layer = nn.TransformerEncoderLayer(
+            d_model=d_model,
+            nhead=nhead,
+            batch_first=True
         )
 
-        self.transformer = (
-            nn.TransformerEncoder(
-                encoder_layer,
-                num_layers=num_layers
-            )
+        self.transformer = nn.TransformerEncoder(
+            encoder_layer,
+            num_layers=num_layers
         )
 
         self.output_layer = nn.Linear(
@@ -70,12 +56,10 @@ class GraphConditionedTransformer(
 
         B, T = token_ids.shape
 
-        graph_embedding = (
-            self.graph_encoder(
-                x,
-                edge_index,
-                batch
-            )
+        graph_embedding = self.graph_encoder(
+            x,
+            edge_index,
+            batch
         )
 
         positions = torch.arange(
@@ -83,34 +67,39 @@ class GraphConditionedTransformer(
             device=token_ids.device
         ).unsqueeze(0)
 
-        token_emb = (
-            self.token_embedding(
-                token_ids
-            )
+        token_emb = self.token_embedding(
+            token_ids
         )
 
-        pos_emb = (
-            self.position_embedding(
-                positions
-            )
+        pos_emb = self.position_embedding(
+            positions
         )
 
-        token_emb = (
-            token_emb + pos_emb
+        hidden = token_emb + pos_emb
+
+        graph_emb = graph_embedding.unsqueeze(1)
+        graph_emb = graph_emb.expand(
+            -1,
+            T,
+            -1
         )
 
-        graph_emb = (
-            graph_embedding
-            .unsqueeze(1)
-            .expand(-1, T, -1)
+        hidden = hidden + graph_emb
+
+        causal_mask = torch.triu(
+            torch.ones(
+                T,
+                T,
+                device=token_ids.device
+            ),
+            diagonal=1
         )
 
-        hidden = (
-            token_emb + graph_emb
-        )
+        causal_mask = causal_mask.bool()
 
         hidden = self.transformer(
-            hidden
+            hidden,
+            mask=causal_mask
         )
 
         logits = self.output_layer(
